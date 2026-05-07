@@ -26,7 +26,6 @@
             padding: 20px;
         }
 
-        /* Main Container with Professional Border */
         .main-container {
             display: flex;
             background: #e1dede;
@@ -40,7 +39,6 @@
             box-shadow: 0 40px 100px rgba(0,0,0,0.1);
         }
 
-        /* Game Section */
         .game-side {
             flex: 1.6;
             display: flex;
@@ -48,7 +46,6 @@
             align-items: center;
         }
 
-        /* Top Horizontal Score Board (Ref: image_0806bb) */
         .top-scores {
             display: flex;
             justify-content: center;
@@ -90,7 +87,6 @@
             box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
         }
 
-        /* Board Styling */
         .board {
             display: grid;
             grid-template-columns: repeat(3, 120px);
@@ -121,7 +117,6 @@
         .cell.o-text { color: var(--o-color); }
         .cell.winner-cell { background: #2ecc71 !important; color: white !important; }
 
-        /* Sidebar Stats */
         .stats-side {
             flex: 1;
             display: flex;
@@ -184,7 +179,6 @@
 
         .btn-reset:hover { background: #0036cc; transform: scale(1.02); }
 
-        /* Scrollbar */
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 10px; }
     </style>
@@ -248,6 +242,33 @@
         let scoreX = 0; let scoreO = 0; let draws = 0;
         let sec = 0; let timerInt;
 
+        // --- Sound Effects Logic ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(freq, type, duration) {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + duration);
+        }
+
+        function playClickSound() { playSound(400, 'sine', 0.1); }
+        function playWinSound() { 
+            playSound(500, 'triangle', 0.2);
+            setTimeout(() => playSound(700, 'triangle', 0.3), 150);
+        }
+        function playDrawSound() { playSound(200, 'square', 0.3); }
+
+        // --- Original Logic ---
         function startTimer() {
             clearInterval(timerInt);
             sec = 0;
@@ -268,6 +289,7 @@
                 const i = cell.getAttribute('data-index');
                 if(gameState[i] !== "" || !gameActive) return;
 
+                playClickSound(); // Click sound added
                 gameState[i] = currentPlayer;
                 cell.innerText = currentPlayer;
                 cell.classList.add(currentPlayer === 'X' ? 'x-text' : 'o-text');
@@ -287,11 +309,13 @@
             }
 
             if(win) {
+                playWinSound(); // Win sound added
                 document.getElementById('status').innerText = `Winner: Player ${currentPlayer}!`;
                 updateScore(currentPlayer);
                 addHistory(`Player ${currentPlayer} won (${sec}s)`);
                 gameActive = false;
             } else if(!gameState.includes("")) {
+                playDrawSound(); // Draw sound added
                 document.getElementById('status').innerText = "Draw Match!";
                 draws++;
                 document.getElementById('scoreDraw').innerText = draws;
